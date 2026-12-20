@@ -57,7 +57,21 @@ final class ActionDispatcher: ObservableObject {
             )
             return
         }
-        let action = mode.action(for: button)
+        var action = mode.action(for: button)
+        // アプリ別プロフィールで「なし」のボタンは Default プロフィールの設定を使う。
+        // (アプリ用プロフィールを作っただけで、未設定のボタンが効かなくなるのを防ぐ)
+        // switchMode は実際にアクションを持つプロフィール側のモードを切り替える。
+        var owner = profile
+        if action == .none, !profile.isDefault,
+           let fallback = store.defaultProfile,
+           let fallbackMode = fallback.activeMode {
+            let fallbackAction = fallbackMode.action(for: button)
+            if fallbackAction != .none {
+                action = fallbackAction
+                owner = fallback
+            }
+        }
+        let ownerID = owner.id
         if case .repeatKeystroke(let code, let mods) = action {
             // 一定時間で自動停止する連射。踏むと開始、もう一度踏むと延長。間隔・継続は固定値。
             repeater.trigger(keyCode: code, modifiers: mods,
@@ -65,14 +79,14 @@ final class ActionDispatcher: ObservableObject {
                              durationMs: FootswitchAction.repeatDurationMs)
         } else {
             ActionExecutor.execute(action) { [weak self] modeID in
-                self?.store.setActiveMode(modeID, in: profile.id)
+                self?.store.setActiveMode(modeID, in: ownerID)
             }
         }
         lastDispatch = DispatchRecord(
             date: Date(), button: button,
             bundleID: front?.bundleID,
-            profileName: profile.displayName,
-            modeName: mode.name,
+            profileName: owner.displayName,
+            modeName: owner.activeMode?.name ?? mode.name,
             action: action,
             executed: action != .none
         )

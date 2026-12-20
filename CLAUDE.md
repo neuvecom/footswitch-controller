@@ -66,7 +66,7 @@ FootswitchController.app
 - **CGEventTap は専用スレッドの RunLoop で回す**。メインの RunLoop に張ると `MenuBarExtra` の処理でブロックされて OS から自動 disable される (`tapDisabledByTimeout`)。
 - **検知タップは `.cgSessionEventTap`** を使う。これは**アクセシビリティ権限**で動く。`.cghidEventTap` は別途**入力監視 (Input Monitoring) 権限**が必要になるので避ける。session tap でも 3 ボタン (F13 / Option+F13 / Ctrl+F13) すべて検知できることは検証済み。
 - **frontmost 判定は `NSWorkspace.shared.frontmostApplication`** をベースに `didActivateApplicationNotification` で更新。自分自身 (FootswitchController) が前面のときは無視して直前のアプリを保持する (設定ウィンドウを開いた瞬間に frontmost が自分になるため)。
-- **マッピング検索**: `frontmost.bundleID` 一致 → なければ Default Profile。
+- **マッピング検索**: `frontmost.bundleID` 一致 → なければ Default Profile。アプリ別プロフィールでボタンが「なし」の場合は Default Profile のアクティブモードの同じボタンにフォールバックする。
 - **キーストローク送出**: `CGEvent(keyboardEventSource:virtualKey:keyDown:)` を `.combinedSessionState` で作り、フットスイッチの keyUp 通過を待つため 40ms 遅延してから `post(tap: .cghidEventTap)`。**アクセシビリティ権限**で動く。F13 (keyCode 105) は送出禁止 (自身の tap に戻りループするため)。
 
 ## 署名と権限 (重要 / ハマりどころ)
